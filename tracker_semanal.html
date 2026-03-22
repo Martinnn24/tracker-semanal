@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tracker Semanal — Martin</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f7f4ef;
+    --card: #ffffff;
+    --ink: #1a1a1a;
+    --ink-soft: #6b6560;
+    --ink-faint: #c4bfb8;
+    --accent-blue: #7eb8d4;
+    --accent-mint: #82c9b0;
+    --accent-pink: #e8a5a5;
+    --accent-yellow: #f0d080;
+    --accent-lavender: #b8a8d4;
+    --border: #e8e3dc;
+    --shadow: 0 2px 16px rgba(0,0,0,0.06);
+    --radius: 16px;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    font-family:'DM Sans',sans-serif;
+    background:var(--bg);
+    color:var(--ink);
+    min-height:100vh;
+    padding:24px 16px 60px;
+  }
+  header { text-align:center; margin-bottom:28px; animation:fadeDown .5s ease both; }
+  header h1 {
+    font-family:'DM Serif Display',serif;
+    font-size:clamp(1.8rem,5vw,2.6rem);
+    letter-spacing:-.5px; line-height:1.1;
+  }
+  header p { color:var(--ink-soft); font-size:.9rem; margin-top:6px; }
+
+  .week-nav {
+    display:flex; align-items:center; justify-content:center;
+    gap:16px; margin-bottom:20px; animation:fadeDown .5s .1s ease both;
+  }
+  .week-nav button {
+    background:var(--card); border:1.5px solid var(--border);
+    border-radius:50%; width:36px; height:36px; font-size:1rem;
+    cursor:pointer; transition:all .2s; color:var(--ink);
+  }
+  .week-nav button:hover { background:var(--ink); color:#fff; border-color:var(--ink); }
+  .week-label {
+    font-family:'DM Serif Display',serif; font-size:1.05rem;
+    min-width:200px; text-align:center;
+  }
+
+  .week-progress { max-width:600px; margin:0 auto 28px; animation:fadeDown .5s .15s ease both; }
+  .progress-header { display:flex; justify-content:space-between; font-size:.8rem; color:var(--ink-soft); margin-bottom:6px; }
+  .progress-track { background:var(--border); border-radius:99px; height:8px; overflow:hidden; }
+  .progress-fill {
+    height:100%; border-radius:99px;
+    background:linear-gradient(90deg,var(--accent-mint),var(--accent-blue));
+    transition:width .6s cubic-bezier(.34,1.56,.64,1);
+  }
+
+  .days-grid {
+    display:grid;
+    grid-template-columns:repeat(auto-fill,minmax(300px,1fr));
+    gap:16px; max-width:1000px; margin:0 auto;
+  }
+
+  .day-card {
+    background:var(--card); border-radius:var(--radius);
+    border:1.5px solid var(--border); overflow:hidden;
+    box-shadow:var(--shadow); animation:fadeUp .4s ease both;
+  }
+  .day-card:nth-child(1){animation-delay:.05s}
+  .day-card:nth-child(2){animation-delay:.10s}
+  .day-card:nth-child(3){animation-delay:.15s}
+  .day-card:nth-child(4){animation-delay:.20s}
+  .day-card:nth-child(5){animation-delay:.25s}
+  .day-card:nth-child(6){animation-delay:.30s}
+  .day-card:nth-child(7){animation-delay:.35s}
+
+  .day-header {
+    padding:14px 18px 12px; border-bottom:1.5px solid var(--border);
+    display:flex; align-items:center; justify-content:space-between;
+  }
+  .day-name { font-family:'DM Serif Display',serif; font-size:1.15rem; }
+  .day-date { font-size:.75rem; color:var(--ink-soft); margin-top:1px; }
+  .day-badge {
+    font-size:.65rem; font-weight:600; letter-spacing:.05em;
+    text-transform:uppercase; padding:3px 10px; border-radius:99px;
+  }
+  .badge-hoy    { background:var(--accent-yellow); color:#7a5c00; }
+  .badge-pasado { background:var(--border); color:var(--ink-soft); }
+  .badge-futuro { background:#f0f0f0; color:var(--ink-faint); }
+
+  .day-blocks { padding:14px 16px; display:flex; flex-direction:column; gap:10px; }
+
+  .block {
+    border-radius:12px; padding:12px 14px;
+    border:1.5px solid transparent; transition:all .2s;
+  }
+  .block.trabajo  { background:#eef6fb; border-color:#c2dff0; }
+  .block.gym      { background:#edf8f4; border-color:#b8e4d4; }
+  .block.vhtlab   { background:#f0edfb; border-color:#d0c4ed; }
+  .block.caminata { background:#fef9ec; border-color:#f0d8a0; }
+  .block.gym-opt  { background:#f8f8f8; border-color:#e0e0e0; }
+  .block.extra    { background:#fff0f5; border-color:#f0c0d0; }
+
+  /* Block top row */
+  .block-top {
+    display:flex; align-items:center; gap:6px; margin-bottom:8px;
+  }
+  .block-icon { font-size:1rem; flex-shrink:0; }
+  .block-title { font-weight:600; font-size:.9rem; flex:1; }
+
+  /* Editable time */
+  .block-time-wrap { display:flex; align-items:center; gap:4px; }
+  .block-time {
+    font-size:.75rem; color:var(--ink-soft);
+    background:none; border:none; font-family:'DM Sans',sans-serif;
+    cursor:pointer; padding:2px 4px; border-radius:4px;
+    transition:background .15s;
+  }
+  .block-time:hover { background:rgba(0,0,0,.06); }
+  .block-time-input {
+    font-size:.75rem; color:var(--ink); font-family:'DM Sans',sans-serif;
+    border:1.5px solid var(--accent-blue); border-radius:4px;
+    padding:1px 5px; outline:none; width:130px; display:none;
+    background:#fff;
+  }
+  .block-time-input.visible { display:inline-block; }
+
+  /* Move buttons */
+  .block-actions {
+    display:flex; gap:3px; margin-left:2px;
+  }
+  .btn-move {
+    background:none; border:none; cursor:pointer;
+    font-size:.7rem; color:var(--ink-faint); padding:1px 3px;
+    border-radius:3px; line-height:1; transition:all .15s;
+  }
+  .btn-move:hover { color:var(--ink); background:rgba(0,0,0,.07); }
+
+  /* Delete button */
+  .btn-delete {
+    background:none; border:none; cursor:pointer;
+    font-size:.7rem; color:var(--ink-faint); padding:1px 4px;
+    border-radius:3px; transition:all .15s; margin-left:auto;
+  }
+  .btn-delete:hover { color:#c0392b; background:#ffeaea; }
+
+  /* Check */
+  .check-row {
+    display:flex; align-items:center; gap:8px;
+    cursor:pointer; user-select:none;
+  }
+  .check-box {
+    width:20px; height:20px; border-radius:6px;
+    border:2px solid var(--ink-faint);
+    display:flex; align-items:center; justify-content:center;
+    font-size:.75rem; transition:all .2s; flex-shrink:0;
+  }
+  .check-box.checked { background:var(--ink); border-color:var(--ink); color:#fff; }
+  .check-label { font-size:.82rem; color:var(--ink-soft); }
+
+  /* Notes */
+  .notes-area { margin-top:8px; }
+  .notes-toggle {
+    background:none; border:none; font-family:'DM Sans',sans-serif;
+    font-size:.78rem; color:var(--ink-soft); cursor:pointer;
+    padding:2px 0; display:flex; align-items:center; gap:4px; transition:color .2s;
+  }
+  .notes-toggle:hover { color:var(--ink); }
+  .notes-input {
+    width:100%; margin-top:6px; border:1.5px solid var(--border);
+    border-radius:8px; padding:8px 10px; font-family:'DM Sans',sans-serif;
+    font-size:.82rem; resize:vertical; min-height:70px;
+    background:var(--bg); color:var(--ink); outline:none;
+    transition:border-color .2s; display:none;
+  }
+  .notes-input:focus { border-color:var(--accent-blue); }
+  .notes-input.visible { display:block; }
+  .notes-dot {
+    width:6px; height:6px; border-radius:50%;
+    background:var(--accent-mint); display:inline-block;
+    margin-left:4px; opacity:0; transition:opacity .2s;
+  }
+  .notes-dot.active { opacity:1; }
+
+  /* ── ADD ACTIVITY BUTTON ── */
+  .btn-add-block {
+    width:100%; margin-top:4px;
+    background:none; border:1.5px dashed var(--border);
+    border-radius:10px; padding:9px; font-family:'DM Sans',sans-serif;
+    font-size:.82rem; color:var(--ink-soft); cursor:pointer;
+    transition:all .2s; display:flex; align-items:center;
+    justify-content:center; gap:6px;
+  }
+  .btn-add-block:hover { border-color:var(--accent-blue); color:var(--accent-blue); background:#f0f8ff; }
+
+  /* ── ADD ACTIVITY FORM ── */
+  .add-form {
+    background:#f9f7ff; border:1.5px solid var(--accent-lavender);
+    border-radius:12px; padding:14px; margin-top:4px;
+    display:none; flex-direction:column; gap:9px;
+  }
+  .add-form.visible { display:flex; }
+  .add-form label { font-size:.78rem; color:var(--ink-soft); margin-bottom:2px; display:block; }
+  .add-form input, .add-form select {
+    width:100%; border:1.5px solid var(--border); border-radius:7px;
+    padding:7px 10px; font-family:'DM Sans',sans-serif; font-size:.85rem;
+    background:#fff; color:var(--ink); outline:none; transition:border-color .2s;
+  }
+  .add-form input:focus, .add-form select:focus { border-color:var(--accent-lavender); }
+  .add-form-row { display:flex; gap:8px; }
+  .add-form-row > div { flex:1; }
+  .add-form-actions { display:flex; gap:8px; margin-top:2px; }
+  .btn-confirm {
+    flex:1; background:var(--ink); color:#fff; border:none;
+    border-radius:8px; padding:8px; font-family:'DM Sans',sans-serif;
+    font-size:.85rem; font-weight:600; cursor:pointer; transition:opacity .2s;
+  }
+  .btn-confirm:hover { opacity:.85; }
+  .btn-cancel {
+    flex:1; background:none; color:var(--ink-soft);
+    border:1.5px solid var(--border); border-radius:8px; padding:8px;
+    font-family:'DM Sans',sans-serif; font-size:.85rem; cursor:pointer; transition:all .2s;
+  }
+  .btn-cancel:hover { border-color:var(--ink-soft); color:var(--ink); }
+
+  @keyframes fadeDown {
+    from{opacity:0;transform:translateY(-12px)} to{opacity:1;transform:translateY(0)}
+  }
+  @keyframes fadeUp {
+    from{opacity:0;transform:translateY(14px)} to{opacity:1;transform:translateY(0)}
+  }
+  @media(max-width:480px){
+    .days-grid{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Tracker Semanal</h1>
+  <p>Seguimiento de rutina · Martin</p>
+</header>
+
+<div class="week-nav">
+  <button onclick="changeWeek(-1)">‹</button>
+  <div class="week-label" id="weekLabel"></div>
+  <button onclick="changeWeek(1)">›</button>
+</div>
+
+<div class="week-progress">
+  <div class="progress-header">
+    <span>Progreso semanal</span>
+    <span id="progressText">0 / 0 bloques</span>
+  </div>
+  <div class="progress-track">
+    <div class="progress-fill" id="progressFill" style="width:0%"></div>
+  </div>
+</div>
+
+<div class="days-grid" id="daysGrid"></div>
+
+<script>
+const DAYS      = ['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'];
+const DAY_SHORT = ['lun','mar','mié','jue','vie','sáb','dom'];
+
+// Plantilla base de la semana (solo se usa si no hay overrides guardados)
+const BASE_SCHEDULE = {
+  0:[
+    {id:'trabajo',type:'trabajo',icon:'💼',title:'Trabajo',        time:'08:00 – 17:00',checkLabel:'Cumplido',notes:false},
+    {id:'vhtlab', type:'vhtlab', icon:'📊',title:'Visual HT Lab', time:'20:00 – 22:00',checkLabel:'Cumplido',notes:true,notesLabel:'¿Qué hice hoy?'},
+  ],
+  1:[
+    {id:'trabajo',type:'trabajo',icon:'💼',title:'Trabajo',        time:'08:00 – 17:00',checkLabel:'Cumplido',notes:false},
+    {id:'gym',    type:'gym',    icon:'🏋️',title:'Gimnasio',       time:'17:30 – 19:00',checkLabel:'Cumplido',notes:true,notesLabel:'Rutina del día'},
+    {id:'vhtlab', type:'vhtlab', icon:'📊',title:'Visual HT Lab', time:'20:00 – 21:00',checkLabel:'Cumplido',notes:true,notesLabel:'¿Qué hice hoy?'},
+  ],
+  2:[
+    {id:'trabajo',type:'trabajo',icon:'💼',title:'Trabajo',        time:'08:00 – 17:00',checkLabel:'Cumplido',notes:false},
+    {id:'vhtlab', type:'vhtlab', icon:'📊',title:'Visual HT Lab', time:'20:00 – 22:00',checkLabel:'Cumplido',notes:true,notesLabel:'¿Qué hice hoy?'},
+  ],
+  3:[
+    {id:'trabajo',type:'trabajo',icon:'💼',title:'Trabajo',        time:'08:00 – 17:00',checkLabel:'Cumplido',notes:false},
+    {id:'gym',    type:'gym',    icon:'🏋️',title:'Gimnasio',       time:'17:30 – 19:00',checkLabel:'Cumplido',notes:true,notesLabel:'Rutina del día'},
+    {id:'vhtlab', type:'vhtlab', icon:'📊',title:'Visual HT Lab', time:'20:00 – 21:00',checkLabel:'Cumplido',notes:true,notesLabel:'¿Qué hice hoy?'},
+  ],
+  4:[
+    {id:'trabajo', type:'trabajo', icon:'💼',title:'Trabajo',              time:'08:00 – 17:00',checkLabel:'Cumplido',notes:false},
+    {id:'gym-opt', type:'gym-opt', icon:'🏋️',title:'Gimnasio (opcional)', time:'17:30 – 19:00',checkLabel:'Fui',      notes:true,notesLabel:'Rutina del día'},
+    {id:'vhtlab',  type:'vhtlab',  icon:'📊',title:'Visual HT Lab',       time:'20:00 – 22:00',checkLabel:'Cumplido',notes:true,notesLabel:'¿Qué hice hoy?'},
+  ],
+  5:[
+    {id:'gym',      type:'gym',      icon:'🏋️',title:'Gimnasio',       time:'10:00 – 11:30',checkLabel:'Cumplido',notes:true,notesLabel:'Rutina del día'},
+    {id:'caminata', type:'caminata', icon:'🚶',title:'Caminata',        time:'12:00 – 13:30',checkLabel:'Cumplido',notes:false},
+    {id:'vhtlab',   type:'vhtlab',   icon:'📊',title:'Visual HT Lab',  time:'20:00 – 00:00',checkLabel:'Cumplido',notes:true,notesLabel:'¿Qué hice hoy?'},
+  ],
+  6:[
+    {id:'caminata',type:'caminata',icon:'🚶',title:'Caminata',       time:'10:00 – 11:30',checkLabel:'Cumplido',notes:false},
+    {id:'vhtlab',  type:'vhtlab',  icon:'📊',title:'Visual HT Lab',  time:'20:00 – 00:00',checkLabel:'Cumplido',notes:true,notesLabel:'¿Qué hice hoy?'},
+  ],
+};
+
+const TYPE_OPTIONS = [
+  {value:'trabajo',  label:'💼 Trabajo'},
+  {value:'gym',      label:'🏋️ Gimnasio'},
+  {value:'vhtlab',   label:'📊 Visual HT Lab'},
+  {value:'caminata', label:'🚶 Caminata'},
+  {value:'extra',    label:'⭐ Extra / Otro'},
+];
+const TYPE_ICONS = {trabajo:'💼',gym:'🏋️',vhtlab:'📊',caminata:'🚶',extra:'⭐'};
+
+// ── STATE ──
+let weekOffset = 0;
+// data: { [weekKey]: { checks: {bKey: {checked,note}}, overrides: {di: [blocks]} } }
+let data = JSON.parse(localStorage.getItem('tracker_v3') || '{}');
+
+function saveData(){ localStorage.setItem('tracker_v3', JSON.stringify(data)); }
+
+function getWeekStart(offset){
+  const now=new Date(), day=now.getDay();
+  const diff=(day===0?-6:1-day);
+  const m=new Date(now); m.setDate(now.getDate()+diff+offset*7); m.setHours(0,0,0,0);
+  return m;
+}
+function weekKey(offset){
+  const d=getWeekStart(offset);
+  const jan1=new Date(d.getFullYear(),0,1);
+  const wn=Math.ceil(((d-jan1)/86400000+jan1.getDay()+1)/7);
+  return `${d.getFullYear()}-W${String(wn).padStart(2,'0')}`;
+}
+function formatDate(d){ return d.toLocaleDateString('es-AR',{day:'numeric',month:'short'}); }
+function isToday(date){ return date.toDateString()===new Date().toDateString(); }
+function isPast(date){ const t=new Date();t.setHours(0,0,0,0);return date<t; }
+
+// Get schedule for a day (overrides take priority over base)
+function getBlocks(wk, di){
+  if(data[wk]?.overrides?.[di]) return data[wk].overrides[di];
+  return JSON.parse(JSON.stringify(BASE_SCHEDULE[di]||[]));
+}
+function setBlocks(wk, di, blocks){
+  if(!data[wk]) data[wk]={};
+  if(!data[wk].overrides) data[wk].overrides={};
+  data[wk].overrides[di]=blocks;
+  saveData();
+}
+
+// ── RENDER ──
+function render(){
+  const wk=getWeekStart(weekOffset);
+  const wkEnd=new Date(wk); wkEnd.setDate(wk.getDate()+6);
+  document.getElementById('weekLabel').textContent=`${formatDate(wk)} – ${formatDate(wkEnd)}`;
+
+  const key=weekKey(weekOffset);
+  if(!data[key]) data[key]={};
+  if(!data[key].checks) data[key].checks={};
+
+  const grid=document.getElementById('daysGrid');
+  grid.innerHTML='';
+
+  let totalBlocks=0, checkedBlocks=0;
+
+  DAYS.forEach((dayName,di)=>{
+    const date=new Date(wk); date.setDate(wk.getDate()+di);
+    const today=isToday(date), past=isPast(date)&&!today;
+    const blocks=getBlocks(key,di);
+
+    const card=document.createElement('div');
+    card.className='day-card';
+
+    let badgeClass='badge-futuro',badgeText=DAY_SHORT[di];
+    if(today){badgeClass='badge-hoy';badgeText='Hoy';}
+    else if(past){badgeClass='badge-pasado';}
+
+    card.innerHTML=`
+      <div class="day-header">
+        <div>
+          <div class="day-name">${dayName}</div>
+          <div class="day-date">${formatDate(date)}</div>
+        </div>
+        <span class="day-badge ${badgeClass}">${badgeText}</span>
+      </div>
+      <div class="day-blocks" id="blocks-${di}"></div>
+    `;
+    grid.appendChild(card);
+
+    const blocksEl=card.querySelector(`#blocks-${di}`);
+
+    blocks.forEach((block,bi)=>{
+      const bKey=`${di}_${block.id}`;
+      if(!data[key].checks[bKey]) data[key].checks[bKey]={checked:false,note:''};
+      const bData=data[key].checks[bKey];
+      totalBlocks++; if(bData.checked) checkedBlocks++;
+
+      const blockEl=document.createElement('div');
+      blockEl.className=`block ${block.type}`;
+      const hasNote=bData.note&&bData.note.trim().length>0;
+
+      blockEl.innerHTML=`
+        <div class="block-top">
+          <span class="block-icon">${block.icon||TYPE_ICONS[block.type]||'📌'}</span>
+          <span class="block-title">${block.title}</span>
+          <div class="block-time-wrap">
+            <span class="block-time" title="Tocar para editar horario" onclick="editTime(this,'${key}',${di},${bi})">${block.time}</span>
+            <input class="block-time-input" type="text" placeholder="ej: 18:00 – 19:30"
+              onblur="saveTime(this,'${key}',${di},${bi})"
+              onkeydown="if(event.key==='Enter')this.blur()"
+              value="${block.time}">
+          </div>
+          <div class="block-actions">
+            ${bi>0?`<button class="btn-move" title="Subir" onclick="moveBlock('${key}',${di},${bi},-1)">▲</button>`:''}
+            ${bi<blocks.length-1?`<button class="btn-move" title="Bajar" onclick="moveBlock('${key}',${di},${bi},1)">▼</button>`:''}
+          </div>
+          <button class="btn-delete" title="Eliminar" onclick="deleteBlock('${key}',${di},${bi})">✕</button>
+        </div>
+        <label class="check-row" onclick="toggleCheck('${key}','${bKey}',this)">
+          <div class="check-box ${bData.checked?'checked':''}">${bData.checked?'✓':''}</div>
+          <span class="check-label">${block.checkLabel||'Cumplido'}</span>
+        </label>
+        ${block.notes?`
+        <div class="notes-area">
+          <button class="notes-toggle" onclick="toggleNotes(this)">
+            <span>📝 ${block.notesLabel||'Notas'}</span>
+            <span class="notes-dot ${hasNote?'active':''}">●</span>
+          </button>
+          <textarea class="notes-input ${hasNote?'visible':''}"
+            placeholder="${block.notesLabel||'Escribí acá...'}"
+            onchange="saveNote('${key}','${bKey}',this)"
+            onkeyup="saveNote('${key}','${bKey}',this)"
+          >${bData.note||''}</textarea>
+        </div>`:''}
+      `;
+      blocksEl.appendChild(blockEl);
+    });
+
+    // ── ADD BUTTON + FORM ──
+    const addBtn=document.createElement('button');
+    addBtn.className='btn-add-block';
+    addBtn.innerHTML='＋ Agregar actividad';
+    addBtn.onclick=()=>toggleAddForm(di);
+    blocksEl.appendChild(addBtn);
+
+    const form=document.createElement('div');
+    form.className='add-form';
+    form.id=`add-form-${di}`;
+    form.innerHTML=`
+      <div>
+        <label>Actividad</label>
+        <select id="af-type-${di}">
+          ${TYPE_OPTIONS.map(o=>`<option value="${o.value}">${o.label}</option>`).join('')}
+        </select>
+      </div>
+      <div>
+        <label>Nombre (opcional)</label>
+        <input type="text" id="af-name-${di}" placeholder="ej: Meditación, Estudio...">
+      </div>
+      <div>
+        <label>Horario</label>
+        <input type="text" id="af-time-${di}" placeholder="ej: 07:00 – 08:00">
+      </div>
+      <div class="add-form-actions">
+        <button class="btn-cancel" onclick="toggleAddForm(${di})">Cancelar</button>
+        <button class="btn-confirm" onclick="addBlock('${key}',${di})">Agregar</button>
+      </div>
+    `;
+    blocksEl.appendChild(form);
+  });
+
+  const pct=totalBlocks>0?Math.round(checkedBlocks/totalBlocks*100):0;
+  document.getElementById('progressFill').style.width=pct+'%';
+  document.getElementById('progressText').textContent=`${checkedBlocks} / ${totalBlocks} bloques (${pct}%)`;
+  saveData();
+}
+
+// ── ACTIONS ──
+function toggleCheck(wk,bKey,label){
+  data[wk].checks[bKey].checked=!data[wk].checks[bKey].checked;
+  saveData(); render();
+}
+function saveNote(wk,bKey,el){
+  data[wk].checks[bKey].note=el.value;
+  const dot=el.previousElementSibling?.querySelector('.notes-dot');
+  if(dot) dot.classList.toggle('active',el.value.trim().length>0);
+  saveData();
+}
+function toggleNotes(btn){
+  const ta=btn.parentElement.querySelector('.notes-input');
+  ta.classList.toggle('visible');
+  if(ta.classList.contains('visible')) ta.focus();
+}
+function changeWeek(dir){ weekOffset+=dir; render(); }
+
+// ── TIME EDIT ──
+function editTime(spanEl, wk, di, bi){
+  const input=spanEl.nextElementSibling;
+  spanEl.style.display='none';
+  input.classList.add('visible');
+  input.focus(); input.select();
+}
+function saveTime(inputEl, wk, di, bi){
+  const val=inputEl.value.trim();
+  const blocks=getBlocks(wk,di);
+  if(val) blocks[bi].time=val;
+  setBlocks(wk,di,blocks);
+  render();
+}
+
+// ── MOVE ──
+function moveBlock(wk,di,bi,dir){
+  const blocks=getBlocks(wk,di);
+  const target=bi+dir;
+  if(target<0||target>=blocks.length) return;
+  [blocks[bi],blocks[target]]=[blocks[target],blocks[bi]];
+  // Swap check data keys too
+  const bKey1=`${di}_${blocks[bi].id}`;
+  const bKey2=`${di}_${blocks[target].id}`;
+  setBlocks(wk,di,blocks);
+  render();
+}
+
+// ── DELETE ──
+function deleteBlock(wk,di,bi){
+  if(!confirm('¿Eliminar esta actividad?')) return;
+  const blocks=getBlocks(wk,di);
+  blocks.splice(bi,1);
+  setBlocks(wk,di,blocks);
+  render();
+}
+
+// ── ADD ──
+function toggleAddForm(di){
+  const form=document.getElementById(`add-form-${di}`);
+  form.classList.toggle('visible');
+}
+function addBlock(wk,di){
+  const typeEl=document.getElementById(`af-type-${di}`);
+  const nameEl=document.getElementById(`af-name-${di}`);
+  const timeEl=document.getElementById(`af-time-${di}`);
+
+  const type=typeEl.value;
+  const rawName=nameEl.value.trim();
+  const time=timeEl.value.trim()||'–';
+  const found=TYPE_OPTIONS.find(o=>o.value===type);
+  const icon=TYPE_ICONS[type]||'📌';
+  const title=rawName||(found?found.label.split(' ').slice(1).join(' '):type);
+  const id=`extra_${Date.now()}`;
+
+  const blocks=getBlocks(wk,di);
+  blocks.push({
+    id, type, icon, title, time,
+    checkLabel:'Cumplido', notes:true, notesLabel:'Notas'
+  });
+  setBlocks(wk,di,blocks);
+  render();
+}
+
+render();
+</script>
+</body>
+</html>
